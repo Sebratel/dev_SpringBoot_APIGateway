@@ -126,6 +126,21 @@ class UsuarioAfetadoSoftDeleteRepositoryTest {
         assertThat(repository.findByPppoe("ppp-a")).isPresent();
     }
 
+    /**
+     * Query nativa nao passa pelo @SQLRestriction. A de "outro evento aberto" usa CAST(... AS UNSIGNED), que o H2
+     * nao entende, entao aqui se garante por reflexao que TODA native query sobre assignment_clients filtra
+     * deleted_at (ou grava deleted_at, no caso do proprio soft delete).
+     */
+    @Test
+    void toda_native_query_sobre_assignment_clients_considera_deleted_at() {
+        for (java.lang.reflect.Method m : UsuarioAfetadoJPARepository.class.getDeclaredMethods()) {
+            org.springframework.data.jpa.repository.Query q = m.getAnnotation(org.springframework.data.jpa.repository.Query.class);
+            if (q != null && q.nativeQuery() && q.value().contains("assignment_clients")) {
+                assertThat(q.value()).as("native query %s", m.getName()).contains("deleted_at");
+            }
+        }
+    }
+
     private AffectedUsersEntity user(String pppoe, Long protocol, Long contractId) {
         AffectedUsersEntity e = new AffectedUsersEntity();
         e.setPppoe(pppoe);
