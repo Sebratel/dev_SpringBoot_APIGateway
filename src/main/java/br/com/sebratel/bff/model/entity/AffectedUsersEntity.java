@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.SQLRestriction;
 import org.springframework.data.annotation.CreatedBy;
 
 import java.time.LocalDateTime;
@@ -14,6 +15,7 @@ import java.time.LocalDateTime;
 @Data
 @Entity
 @Table(name = "assignment_clients")
+@SQLRestriction("deleted_at IS NULL")
 @NoArgsConstructor
 @AllArgsConstructor
 public class AffectedUsersEntity {
@@ -43,4 +45,9 @@ public class AffectedUsersEntity {
     @Column(name = "created_by", updatable = false, nullable = false)
     @CreatedBy
     private String createdBy;
+    /** Soft delete: linha com deleted_at preenchido nao aparece em nenhuma consulta JPA (ver @SQLRestriction). */
+    @Column(name = "deleted_at")
+    LocalDateTime deletedAt;
+    @Column(name = "deleted_by")
+    String deletedBy;
 }
