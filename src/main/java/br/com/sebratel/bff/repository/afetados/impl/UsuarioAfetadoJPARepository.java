@@ -24,12 +24,16 @@ public interface UsuarioAfetadoJPARepository extends JpaRepository<AffectedUsers
     List<AffectedUsersEntity> findByProtocol(Long protocol);
     @Modifying
     @Transactional
-    @Query(value = "DELETE FROM assignment_clients WHERE protocol_id = :protocol", nativeQuery = true)
-    Integer deleteByProtocol(Long protocol);
+    @Query(value = "UPDATE assignment_clients SET deleted_at = :deletedAt, deleted_by = :deletedBy "
+            + "WHERE protocol_id = :protocol AND deleted_at IS NULL", nativeQuery = true)
+    Integer softDeleteByProtocol(@Param("protocol") Long protocol,
+                                 @Param("deletedAt") LocalDateTime deletedAt,
+                                 @Param("deletedBy") String deletedBy);
 
+    // Query nativa nao passa pelo @SQLRestriction da entidade: o filtro de soft delete precisa estar explicito.
     @Modifying
     @Transactional
-    @Query(value = "UPDATE assignment_clients SET finish_date = :finishDate  WHERE protocol_id = :protocol", nativeQuery = true)
+    @Query(value = "UPDATE assignment_clients SET finish_date = :finishDate  WHERE protocol_id = :protocol AND deleted_at IS NULL", nativeQuery = true)
     Integer updateUsersByProtocol(@Param("protocol") Long protocol, @Param("finishDate") LocalDateTime finishDate);
 
     Optional<AffectedUsersEntity> findByContractId(Long contractId);

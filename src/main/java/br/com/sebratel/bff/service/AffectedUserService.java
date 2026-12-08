@@ -14,6 +14,8 @@ import br.com.sebratel.bff.repository.afetados.AffectedUserRepository;
 import br.com.sebratel.bff.service.massivas.FinalizarMassivaNoEllevenApiService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 @Slf4j
@@ -178,8 +181,12 @@ public class AffectedUserService {
 
     public void removeUsersByProtocol(Long protocol) {
         log.info("Removendo usuários do protocolo: {}", protocol);
-        Integer numeroDeLinhasAfetadas = affectedUserRepository.deleteByProtocol(protocol);
-        log.info("{} linhas foram afetadas na deleção dos usuarios de protocolo {}", numeroDeLinhasAfetadas, protocol);
+        // Soft delete: a linha permanece em assignment_clients com deleted_at/deleted_by preenchidos.
+        String deletedBy = Optional.ofNullable(SecurityContextHolder.getContext().getAuthentication())
+                .map(Authentication::getName)
+                .orElse(null);
+        Integer numeroDeLinhasAfetadas = affectedUserRepository.softDeleteByProtocol(protocol, LocalDateTime.now(), deletedBy);
+        log.info("{} linhas foram marcadas como removidas (soft delete) nos usuarios de protocolo {}", numeroDeLinhasAfetadas, protocol);
     }
 
     @Transactional(transactionManager = "afetadosTransactionManager")
