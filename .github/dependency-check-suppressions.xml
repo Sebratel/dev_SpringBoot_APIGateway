@@ -258,4 +258,26 @@
         <cve>CVE-2026-59273</cve>
     </suppress>
 
+    <suppress until="2026-12-22Z">
+        <notes><![CDATA[
+          CVE:        CVE-2026-142546 (jackson-databind#6482, "re-buffering" de TokenBuffer, DoS)
+          Pacote:     jackson-databind 2.22.4 (corrigido em 2.21.10 e 2.23.1, ainda NAO publicados
+                      no Maven Central: a ultima publicada e a 2.23.0, que tambem nao corrige)
+          Motivo:     risco aceito temporariamente, sem correcao disponivel por atualizacao.
+                      Analise estatica de src/main: nao ha @JsonTypeInfo, @JsonSubTypes,
+                      default typing, @JsonUnwrapped, @JsonAnySetter nem uso direto de
+                      TokenBuffer (os caminhos citados no issue); logo o re-buffering extra
+                      nao e acionado por tipos polimorficos. Todo endpoint que recebe corpo
+                      JSON exige JWT (SecurityConfig: os unicos permitAll sao GET sem corpo),
+                      entao o vetor seria um DoS por usuario autenticado. NAO confirmado que
+                      outros caminhos de buffering do Jackson (ex.: propriedades de creator
+                      fora de ordem) estejam livres do problema.
+          Revisar em: 2026-12-22 (curto de proposito) ou assim que sair jackson 2.23.1: entao
+                      subir jackson-bom.version e REMOVER esta supressao.
+          Autor:      israel.barcelos (decisao: nao admitir falha do gate na staging, 2026-12-08); analise: Claude Code
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.22.4$</packageUrl>
+        <vulnerabilityName>CVE-2026-142546</vulnerabilityName>
+    </suppress>
+
 </suppressions>
