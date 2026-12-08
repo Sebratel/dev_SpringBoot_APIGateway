@@ -24,12 +24,16 @@ public interface UsuarioAfetadoJPARepository extends JpaRepository<AffectedUsers
     List<AffectedUsersEntity> findByProtocol(Long protocol);
     @Modifying
     @Transactional
-    @Query(value = "DELETE FROM assignment_clients WHERE protocol_id = :protocol", nativeQuery = true)
-    Integer deleteByProtocol(Long protocol);
+    @Query(value = "UPDATE assignment_clients SET deleted_at = :deletedAt, deleted_by = :deletedBy "
+            + "WHERE protocol_id = :protocol AND deleted_at IS NULL", nativeQuery = true)
+    Integer softDeleteByProtocol(@Param("protocol") Long protocol,
+                                 @Param("deletedAt") LocalDateTime deletedAt,
+                                 @Param("deletedBy") String deletedBy);
 
+    // Query nativa nao passa pelo @SQLRestriction da entidade: o filtro de soft delete precisa estar explicito.
     @Modifying
     @Transactional
-    @Query(value = "UPDATE assignment_clients SET finish_date = :finishDate  WHERE protocol_id = :protocol", nativeQuery = true)
+    @Query(value = "UPDATE assignment_clients SET finish_date = :finishDate  WHERE protocol_id = :protocol AND deleted_at IS NULL", nativeQuery = true)
     Integer updateUsersByProtocol(@Param("protocol") Long protocol, @Param("finishDate") LocalDateTime finishDate);
 
     Optional<AffectedUsersEntity> findByContractId(Long contractId);
@@ -39,10 +43,11 @@ public interface UsuarioAfetadoJPARepository extends JpaRepository<AffectedUsers
     /**
      * Contratos que ja estao em OUTRO evento aberto: linha de GMUD (existe so durante a janela) ou de massiva
      * cujo protocolo esta 'aberta' em massiva_history. Protocolo orfao/encerrado nao conta.
+     * Linha removida (soft delete) tambem nao conta: query nativa nao passa pelo @SQLRestriction.
      */
     @Query(value = "SELECT DISTINCT ac.contract_id FROM assignment_clients ac "
             + "LEFT JOIN massiva_history h ON h.protocol = CAST(ac.protocol_id AS UNSIGNED) "
-            + "WHERE ac.contract_id IN (:contractIds) "
+            + "WHERE ac.contract_id IN (:contractIds) AND ac.deleted_at IS NULL "
             + "AND CAST(ac.protocol_id AS UNSIGNED) <> :protocol "
             + "AND (ac.origin = 'GMUD' OR h.status = 'aberta')", nativeQuery = true)
     List<Number> findContractIdsInOtherOpenEvents(@Param("contractIds") Collection<Long> contractIds,
